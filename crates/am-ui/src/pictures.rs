@@ -90,6 +90,7 @@ fn square_jpeg(picture: &DynamicImage) -> Result<Vec<u8>, String> {
 
 /// The picture that was copied, or the image file copied in Explorer, as a
 /// cover written in `dir`.
+#[cfg(not(target_os = "android"))]
 pub(crate) async fn pasted(dir: PathBuf) -> Result<String, String> {
     tokio::task::spawn_blocking(move || {
         let none =
@@ -115,6 +116,12 @@ pub(crate) async fn pasted(dir: PathBuf) -> Result<String, String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Clipboard images are unsupported on Android; return the same empty-clipboard error.
+#[cfg(target_os = "android")]
+pub(crate) async fn pasted(_dir: PathBuf) -> Result<String, String> {
+    Err(tr("There is no picture on the clipboard: copy one and try again").to_string())
 }
 
 /// `picture` on white. One that is transparent all over only lacks its alpha,
@@ -180,6 +187,7 @@ mod tests {
         );
     }
 
+    #[cfg(not(target_os = "android"))]
     #[tokio::test]
     #[ignore = "uses the clipboard of the system; puts its text back"]
     async fn a_copied_picture_or_file_becomes_a_cover() {
