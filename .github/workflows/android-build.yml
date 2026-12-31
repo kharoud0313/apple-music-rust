@@ -1,0 +1,29 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Install Rust & Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+      - name: Install cargo-apk
+        run: cargo install cargo-apk
+      - name: Install system build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev pkg-config cmake
+      - name: Attempt APK Build
+        run: cargo apk build --release --target aarch64-linux-android
+      - name: Upload APK Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-music-android-apk
+          path: target/release/apk/*.apk
