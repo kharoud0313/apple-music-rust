@@ -322,7 +322,7 @@ struct Host<A: App> {
     last: Instant,
     next_frame: Option<Instant>,
     info: FrameInfo,
-    clipboard: Option<arboard::Clipboard>,
+    #[cfg(not(target_os = "android"))] clipboard: Option<arboard::Clipboard>,
     redraw: bool,
     was_animating: bool,
     error: Option<String>,
@@ -377,7 +377,7 @@ pub fn run(options: Options, app: impl App + 'static) -> Result<(), String> {
         last: Instant::now(),
         next_frame: None,
         info: FrameInfo::default(),
-        clipboard: None,
+        #[cfg(not(target_os = "android"))] clipboard: None,
         redraw: true,
         was_animating: false,
         error: None,
@@ -832,12 +832,17 @@ impl<A: App> Host<A> {
         for c in std::mem::take(&mut self.ctx.host_commands) {
             match c {
                 HostCommand::Copy(s) => {
-                    if self.clipboard.is_none() {
-                        self.clipboard = arboard::Clipboard::new().ok();
+                    #[cfg(not(target_os = "android"))]
+                    {
+                        if self.clipboard.is_none() {
+                            self.clipboard = arboard::Clipboard::new().ok();
+                        }
+                        if let Some(cb) = &mut self.clipboard {
+                            let _ = cb.set_text(s);
+                        }
                     }
-                    if let Some(cb) = &mut self.clipboard {
-                        let _ = cb.set_text(s);
-                    }
+                    #[cfg(target_os = "android")]
+                    let _ = s;
                 }
                 HostCommand::OpenUrl(u) => open_url(&u),
                 HostCommand::Close => {
@@ -1061,11 +1066,14 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
                 let m = self.ctx.input.modifiers;
                 if let Some(k) = self.key(&event.logical_key) {
                     if k == Key::Char('v') && m.command {
-                        if self.clipboard.is_none() {
-                            self.clipboard = arboard::Clipboard::new().ok();
-                        }
-                        if let Some(t) = self.clipboard.as_mut().and_then(|c| c.get_text().ok()) {
-                            self.events.push(Event::Paste(t));
+                        #[cfg(not(target_os = "android"))]
+                        {
+                            if self.clipboard.is_none() {
+                                self.clipboard = arboard::Clipboard::new().ok();
+                            }
+                            if let Some(t) = self.clipboard.as_mut().and_then(|c| c.get_text().ok()) {
+                                self.events.push(Event::Paste(t));
+                            }
                         }
                         // The app may take a picture that was copied.
                         if !event.repeat {
