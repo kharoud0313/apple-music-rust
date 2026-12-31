@@ -11,10 +11,20 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-      - name: Setup Android SDK & NDK
-        uses: android-actions/setup-android@v3
+      - name: Configure pre-installed Android SDK & NDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+          NDK_PATH="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}}"
+          if [ -z "$NDK_PATH" ]; then
+            NDK_PATH=$(ls -d /usr/local/lib/android/sdk/ndk/* 2>/dev/null | sort -V | tail -n 1)
+          fi
+          echo "ANDROID_NDK_ROOT=$NDK_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
+          echo "Using SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk} NDK=$NDK_PATH"
+          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms" || true
       - name: Install cargo-apk
-        run: cargo install cargo-apk
+        run: cargo install cargo-apk --locked
       - name: Install system build deps
         run: |
           sudo apt-get update
