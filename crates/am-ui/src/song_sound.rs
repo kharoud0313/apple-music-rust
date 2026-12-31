@@ -358,7 +358,7 @@ impl App {
             }
             SoundMsg::Paste => {
                 let read = async {
-                    let read = || arboard::Clipboard::new().and_then(|mut board| board.get_text());
+                    #[cfg(not(target_os = "android"))] let read = || arboard::Clipboard::new().and_then(|mut board| board.get_text()); #[cfg(target_os = "android")] let read = || Ok::<String, std::convert::Infallible>(String::new());
                     let text = tokio::task::spawn_blocking(read).await;
                     Some(text.ok().and_then(Result::ok).unwrap_or_default())
                 };
