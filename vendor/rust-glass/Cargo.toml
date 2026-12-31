@@ -47,7 +47,7 @@ version = "0.25.2"
 [dependencies.accesskit_winit]
 version = "0.34.2"
 
-[dependencies.arboard]
+[target.'cfg(not(target_os = "android"))'.dependencies.arboard]
 version = "3"
 default-features = false
 
